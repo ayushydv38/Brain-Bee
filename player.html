@@ -6,71 +6,73 @@
     <title>Video Player - Brain Bee</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;0,900;1,400&display=swap" rel="stylesheet">
-    <!-- HLS.js for m3u8 support -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
     <style>
-        /* Using 100dvh to fix mobile browser UI overlapping */
         body { background-color: #050505; color: white; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; overflow: hidden; height: 100vh; height: 100dvh; width: 100vw; display: flex; flex-direction: column; }
         .font-serif-custom { font-family: 'Merriweather', serif; }
         
-        /* Custom Player CSS */
+        /* Player Container */
         .player-container { position: relative; flex: 1; width: 100%; height: 100%; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; touch-action: none; }
-        video { width: 100%; height: 100%; object-fit: contain; }
         
-        /* Overlay for controls */
+        /* FIX: Video Zoom */
+        video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+        
+        /* Controls Overlay */
         .controls-overlay {
             position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, transparent 15%, transparent 75%, rgba(0,0,0,0.95) 100%);
+            background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, transparent 10%, transparent 80%, rgba(0,0,0,0.95) 100%);
             opacity: 0; transition: opacity 0.3s; z-index: 20; pointer-events: none;
         }
         .controls-overlay.show { opacity: 1; pointer-events: auto; }
 
-        /* Header */
-        .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); }
-        .icon-btn { width: 42px; height: 42px; border-radius: 50%; background: rgba(30,30,30,0.8); display: flex; align-items: center; justify-content: center; color: #a3a3a3; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(4px); }
+        /* Top Bar (Chota aur sleek) */
+        .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); }
+        .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(20,20,20,0.7); display: flex; align-items: center; justify-content: center; color: #e5e5e5; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(4px); }
         
-        /* Bottom Controls - Padding fix for mobile UI */
-        .bottom-bar { padding: 16px 20px; padding-bottom: max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
-        .progress-container { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #d4d4d4; font-weight: 500; }
-        .progress-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; position: relative; cursor: pointer; }
+        /* Bottom Controls */
+        .bottom-bar { padding: 12px 20px; padding-bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+        .progress-container { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #d4d4d4; font-weight: 500; }
+        .progress-bar { flex: 1; height: 3px; background: rgba(255,255,255,0.2); border-radius: 2px; position: relative; cursor: pointer; }
         .progress-fill { position: absolute; top: 0; left: 0; height: 100%; background: #10b981; border-radius: 2px; width: 0%; transition: width 0.1s linear; }
         
-        .control-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
-        .center-controls { display: flex; align-items: center; gap: 28px; }
-        .play-btn { width: 60px; height: 60px; border-radius: 50%; background: #10b981; display: flex; align-items: center; justify-content: center; color: #000; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); pointer-events: auto; }
+        .control-buttons { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; }
+        .center-controls { display: flex; align-items: center; gap: 20px; }
         
-        /* Center Seek UI (Horizontal Swipe) */
-        #seek-ui { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 12px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; z-index: 35; backdrop-filter: blur(10px); transition: opacity 0.2s; }
+        /* FIX: Chota Premium Play Button */
+        .play-btn { width: 48px; height: 48px; border-radius: 50%; background: #10b981; display: flex; align-items: center; justify-content: center; color: #000; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); pointer-events: auto; }
+        
+        /* Center Seek UI */
+        #seek-ui { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 10px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; z-index: 35; backdrop-filter: blur(10px); transition: opacity 0.2s; }
         #seek-ui.show { opacity: 1; }
         
         /* Resume Popup */
-        #resume-popup { position: absolute; bottom: 120px; right: 20px; background: rgba(10,10,10,0.95); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 16px; padding: 16px; width: 250px; backdrop-filter: blur(10px); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform: translateY(30px) scale(0.9); opacity: 0; pointer-events: none; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        #resume-popup { position: absolute; bottom: 80px; right: 20px; background: rgba(10,10,10,0.95); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 16px; padding: 16px; width: 240px; backdrop-filter: blur(10px); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform: translateY(30px) scale(0.9); opacity: 0; pointer-events: none; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
         #resume-popup.show { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
 
         /* Gesture Overlays (Double Tap) */
-        .gesture-feedback { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(20,20,20,0.85); border: 1px solid rgba(255,255,255,0.05); border-radius: 50%; width: 80px; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 30; backdrop-filter: blur(8px); }
+        .gesture-feedback { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(20,20,20,0.8); border: 1px solid rgba(255,255,255,0.05); border-radius: 50%; width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 30; backdrop-filter: blur(8px); }
         #seek-left { left: 15%; }
         #seek-right { right: 15%; }
         .gesture-feedback.show { opacity: 1; }
 
         /* Premium Liquid Glass Center Play/Pause */
         #center-play-feedback { position: absolute; top: 50%; left: 50%; z-index: 40; pointer-events: none; opacity: 0; }
-        .liquid-glass-icon { width: 90px; height: 90px; background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.05)); border-radius: 50%; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.1); }
+        .liquid-glass-icon { width: 70px; height: 70px; background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.05)); border-radius: 50%; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5); }
         @keyframes liquidPopAnim { 0% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 80% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; } }
         .animate-liquid-pop { animation: liquidPopAnim 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
 
         /* Volume Indicator */
-        #volume-indicator { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 15, 15, 0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 20px 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 30; backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,0.9); }
+        #volume-indicator { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 15, 15, 0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 16px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 30; backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,0.9); }
         #volume-indicator.show { opacity: 1; }
         @keyframes iconPulse { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); opacity: 0.6; } 100% { transform: scale(1); opacity: 1; } }
         .blink-icon { animation: iconPulse 0.15s ease-in-out; }
 
-        /* ====== PREMIUM SETTINGS MENU ====== */
+        /* Settings Menu */
         #settings-menu { 
-            position: absolute; bottom: 100px; right: 20px; 
+            position: absolute; bottom: 80px; right: 16px; 
             background: rgba(18, 18, 18, 0.95); 
             border: 1px solid rgba(255,255,255,0.08); 
-            border-radius: 16px; width: 280px; 
+            border-radius: 16px; width: 260px; 
             backdrop-filter: blur(15px); 
             z-index: 45; transition: all 0.2s ease; 
             transform-origin: bottom right; opacity: 0; transform: scale(0.95); pointer-events: none; 
@@ -80,28 +82,23 @@
         }
         #settings-menu.show { opacity: 1; transform: scale(1); pointer-events: auto; }
 
-        /* Main Setting Item */
-        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.2s; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.2s; cursor: pointer; font-size: 13px; font-weight: 600; }
         .setting-item:last-child { border-bottom: none; }
         .setting-item:hover { background: rgba(255,255,255,0.04); }
-        .setting-item span.text-val { color: #10b981; display: flex; align-items: center; gap: 4px; font-family: system-ui; font-size: 13px; }
+        .setting-item span.text-val { color: #10b981; display: flex; align-items: center; gap: 4px; font-family: system-ui; font-size: 12px; }
         
-        /* Sub Menu */
-        .sub-menu-header { padding: 16px; font-family: 'Merriweather', serif; font-size: 15px; font-weight: bold; color: #d4d4d4; border-bottom: 1px solid rgba(255,255,255,0.08); cursor: pointer; display: flex; align-items: center; gap: 8px; }
-        .sub-menu-header:hover { color: white; }
-        
-        .sub-menu-list { padding: 8px 0; max-height: 280px; overflow-y: auto; }
+        .sub-menu-header { padding: 14px 16px; font-family: 'Merriweather', serif; font-size: 14px; font-weight: bold; color: #d4d4d4; border-bottom: 1px solid rgba(255,255,255,0.08); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .sub-menu-list { padding: 6px 0; max-height: 250px; overflow-y: auto; }
         .sub-menu-list::-webkit-scrollbar { width: 4px; }
-        .sub-menu-list::-webkit-scrollbar-track { background: transparent; }
         .sub-menu-list::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
         
-        .sub-menu-item { padding: 14px 20px; margin: 2px 10px; border-radius: 8px; font-family: 'Merriweather', serif; font-size: 14px; font-weight: 600; color: #e5e5e5; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s; }
+        .sub-menu-item { padding: 12px 16px; margin: 2px 8px; border-radius: 8px; font-family: 'Merriweather', serif; font-size: 13px; font-weight: 600; color: #e5e5e5; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s; }
         .sub-menu-item:hover { background: rgba(255,255,255,0.05); }
         .sub-menu-item.active { background: rgba(16, 185, 129, 0.12); color: #10b981; }
-        .sub-menu-item svg { display: none; width: 18px; height: 18px; color: #10b981; }
+        .sub-menu-item svg { display: none; width: 16px; height: 16px; color: #10b981; }
         .sub-menu-item.active svg { display: block; }
         
-        .boost-note { padding: 0 20px 16px 20px; font-size: 12px; color: #737373; font-family: system-ui; line-height: 1.4; }
+        .boost-note { padding: 0 16px 12px 16px; font-size: 11px; color: #737373; font-family: system-ui; line-height: 1.4; }
         
         /* Eye Tint */
         #eye-tint-overlay { position: absolute; inset: 0; background-color: #ffb74d; opacity: 0; pointer-events: none; mix-blend-mode: multiply; transition: opacity 0.3s; z-index: 15; }
@@ -123,49 +120,49 @@
 
         <!-- Center Seek UI (Horizontal Swipe) -->
         <div id="seek-ui">
-            <span id="seek-ui-text" class="text-2xl font-bold text-white font-serif-custom">0s</span>
-            <span id="seek-ui-time" class="text-xs text-emerald-400 mt-1">0:00 / 0:00</span>
+            <span id="seek-ui-text" class="text-xl font-bold text-white font-serif-custom">0s</span>
+            <span id="seek-ui-time" class="text-[10px] text-emerald-400 mt-1">0:00 / 0:00</span>
         </div>
 
         <!-- PREMIUM LIQUID GLASS CENTER PLAY/PAUSE -->
         <div id="center-play-feedback">
             <div class="liquid-glass-icon">
-                <svg id="center-play-icon" class="w-10 h-10 text-white fill-current hidden ml-1 drop-shadow-md" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                <svg id="center-pause-icon" class="w-10 h-10 text-white fill-current hidden drop-shadow-md" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <svg id="center-play-icon" class="w-8 h-8 text-white fill-current hidden ml-1 drop-shadow-md" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="center-pause-icon" class="w-8 h-8 text-white fill-current hidden drop-shadow-md" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
             </div>
         </div>
 
         <!-- LOCK FEATURE UI -->
         <div id="unlock-btn" class="absolute top-8 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300 translate-y-[-10px]">
-            <button onclick="toggleLock()" class="bg-[#0a0a0a]/90 border border-emerald-500/40 text-emerald-400 px-5 py-2.5 rounded-full text-sm font-bold shadow-lg flex items-center gap-2 hover:bg-[#0a0a0a] active:scale-95 transition-all cursor-pointer">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+            <button onclick="toggleLock()" class="bg-[#0a0a0a]/90 border border-emerald-500/40 text-emerald-400 px-4 py-2 rounded-full text-xs font-bold shadow-lg flex items-center gap-2 hover:bg-[#0a0a0a] active:scale-95 transition-all cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                 <span class="font-bold font-serif-custom">Tap to Unlock</span>
             </button>
         </div>
 
-        <div id="toast" class="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-[#0a0a0a]/90 border border-emerald-500/40 text-emerald-400 px-5 py-2.5 rounded-full text-sm font-bold shadow-lg flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 translate-y-[-10px]">
-            <svg id="toast-icon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0v4M5 11h14v10H5z" /></svg>
+        <div id="toast" class="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-[#0a0a0a]/90 border border-emerald-500/40 text-emerald-400 px-4 py-2 rounded-full text-xs font-bold shadow-lg flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 translate-y-[-10px]">
+            <svg id="toast-icon" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0v4M5 11h14v10H5z" /></svg>
             <span id="toast-text">Screen Unlocked</span>
         </div>
 
         <!-- Gesture Visual Feedback (Double Tap) -->
         <div class="gesture-feedback" id="seek-left">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-white mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z" /></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z" /></svg>
             <span class="text-[10px] font-bold">-10s</span>
         </div>
         
         <div class="gesture-feedback" id="seek-right">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-white mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z" /></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z" /></svg>
             <span class="text-[10px] font-bold">+10s</span>
         </div>
 
         <!-- Premium Volume Indicator Overlay -->
         <div id="volume-indicator">
-            <svg id="volume-icon" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-emerald-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg id="volume-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-400 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
             </svg>
-            <span id="volume-text" class="text-lg font-bold text-white mb-2">100%</span>
-            <div class="w-24 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+            <span id="volume-text" class="text-sm font-bold text-white mb-1.5">100%</span>
+            <div class="w-20 h-1 bg-gray-700 rounded-full overflow-hidden">
                 <div id="volume-fill" class="h-full bg-emerald-500 w-full transition-all duration-75"></div>
             </div>
         </div>
@@ -175,22 +172,22 @@
             <div id="view-main">
                 <div class="setting-item" onclick="switchSettingsView('view-quality')">
                     <span class="text-gray-300 font-serif-custom">Quality</span>
-                    <span class="text-val font-serif-custom"><span id="current-quality">Auto</span> <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg></span>
+                    <span class="text-val font-serif-custom"><span id="current-quality">Auto</span> <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg></span>
                 </div>
                 <div class="setting-item" onclick="switchSettingsView('view-speed')">
                     <span class="text-gray-300 font-serif-custom">Playback Speed</span>
-                    <span class="text-val font-serif-custom"><span id="current-speed">1x</span> <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg></span>
+                    <span class="text-val font-serif-custom"><span id="current-speed">1x</span> <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg></span>
                 </div>
                 <div class="setting-item" onclick="switchSettingsView('view-boost')">
                     <span class="text-gray-300 font-serif-custom">Audio Boost</span>
-                    <span class="text-val font-serif-custom"><span id="current-boost">100%</span> <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg></span>
+                    <span class="text-val font-serif-custom"><span id="current-boost">100%</span> <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg></span>
                 </div>
                 <div class="setting-item" onclick="toggleEyeTint()">
                     <span class="text-gray-300 flex items-center gap-2 font-serif-custom">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                         Eye Comfort Tint
                     </span>
-                    <span id="tint-val" class="text-gray-500 font-serif-custom text-sm">OFF</span>
+                    <span id="tint-val" class="text-gray-500 font-serif-custom text-xs">OFF</span>
                 </div>
             </div>
 
@@ -235,15 +232,15 @@
             
             <!-- Top Bar -->
             <div class="top-bar">
-                <div class="flex items-center gap-3 w-full pr-2">
+                <div class="flex items-center gap-2 w-full pr-2">
                     <button onclick="history.back()" class="icon-btn shrink-0 pointer-events-auto">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
                     </button>
-                    <h1 id="player-title" class="text-sm font-bold font-serif-custom truncate text-white pointer-events-auto">Lecture Video</h1>
+                    <h1 id="player-title" class="text-xs font-bold font-serif-custom truncate text-white pointer-events-auto">Lecture Video</h1>
                 </div>
                 <div class="flex gap-2 shrink-0">
                     <button onclick="toggleLock()" id="lock-btn-top" class="icon-btn pointer-events-auto">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                     </button>
                 </div>
             </div>
@@ -263,25 +260,25 @@
 
                     <div class="center-controls">
                         <button onclick="seek(-10); showGestureFeedback('seek-left');" class="text-white hover:text-emerald-400 transition-colors pointer-events-auto">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z" /></svg>
                         </button>
                         
                         <button class="play-btn pointer-events-auto" onclick="togglePlay()">
-                            <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 ml-1 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                            <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                            <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ml-0.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                         </button>
 
                         <button onclick="seek(10); showGestureFeedback('seek-right');" class="text-white hover:text-emerald-400 transition-colors pointer-events-auto">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z" /></svg>
                         </button>
                     </div>
 
-                    <div class="flex gap-4 w-20 justify-end">
+                    <div class="flex gap-3 w-20 justify-end">
                         <button id="settings-btn" class="text-white hover:text-emerald-400 transition-colors pointer-events-auto" onclick="toggleSettings(event)">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                         </button>
                         <button onclick="toggleFullscreen()" class="text-white hover:text-emerald-400 transition-colors pointer-events-auto">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 4l-5-5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 4l-5-5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
                         </button>
                     </div>
                 </div>
@@ -290,16 +287,16 @@
         
         <!-- Resume Popup -->
         <div id="resume-popup">
-            <div class="flex justify-between items-start mb-3">
+            <div class="flex justify-between items-start mb-2">
                 <div>
                     <p class="text-[10px] text-gray-400 font-bold tracking-wider uppercase mb-0.5">Resume from</p>
-                    <p id="resumeTime" class="text-xl font-black text-emerald-400 font-serif-custom leading-none">0:00</p>
+                    <p id="resumeTime" class="text-lg font-black text-emerald-400 font-serif-custom leading-none">0:00</p>
                 </div>
                 <button onclick="closeResumePopup()" class="text-gray-500 hover:text-white bg-white/5 p-1 rounded-full">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
-            <button onclick="resumePlayback()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-[13px] py-2.5 rounded-xl transition-colors shadow-lg shadow-emerald-500/20">
+            <button onclick="resumePlayback()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs py-2 rounded-lg transition-colors shadow-lg shadow-emerald-500/20">
                 Resume Playback
             </button>
         </div>
@@ -318,10 +315,8 @@
         const videoSource = document.getElementById('videoSource');
         const playerTitle = document.getElementById('player-title');
         
-        // HLS Instance
         let hls = null;
         
-        // Get URL parameter for video link
         const urlParams = new URLSearchParams(window.location.search);
         let videoUrl = urlParams.get('url') 
             ? decodeURIComponent(urlParams.get('url')) 
@@ -331,24 +326,20 @@
         let resumeTime = 0;
         const videoId = "lec_" + btoa(videoUrl).substring(0, 10);
         
-        // Lock State
         let isLocked = false;
         let lockBtnTimeout;
         let toastTimeout;
 
-        // Settings State
         let isSettingsOpen = false;
         let currentSpeed = 1;
         let isTintOn = false;
         let currentBoost = 1.0;
 
-        // Web Audio API State
         let audioCtx = null;
         let sourceNode = null;
         let gainNode = null;
         let isAudioInitialized = false;
 
-        // Initialize Player with HLS or Native
         function loadVideo(url) {
             playerTitle.innerText = "Lecture Video"; 
             
@@ -381,7 +372,6 @@
             }
         }
 
-        // Load video immediately
         loadVideo(videoUrl);
 
         function formatTime(seconds) {
@@ -464,9 +454,6 @@
             resetControlsTimeout();
         });
 
-        // ==========================================
-        // ===== WEB AUDIO API (REAL BOOST) =========
-        // ==========================================
         function initAudioContext() {
             if (isAudioInitialized) return;
             try {
@@ -486,9 +473,6 @@
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         });
 
-        // ==========================================
-        // ===== FULLSCREEN & LANDSCAPE LOGIC =======
-        // ==========================================
         async function toggleFullscreen() {
             if (!document.fullscreenElement) {
                 try {
@@ -505,9 +489,6 @@
             }
         }
 
-        // ==========================================
-        // ===== PREMIUM SETTINGS LOGIC =============
-        // ==========================================
         function toggleSettings(e) {
             if(e) e.stopPropagation();
             const menu = document.getElementById('settings-menu');
@@ -575,17 +556,14 @@
             if(isTintOn) {
                 tintOverlay.classList.add('active');
                 tintVal.textContent = 'ON';
-                tintVal.className = 'text-emerald-400 font-serif-custom text-sm';
+                tintVal.className = 'text-emerald-400 font-serif-custom text-xs';
             } else {
                 tintOverlay.classList.remove('active');
                 tintVal.textContent = 'OFF';
-                tintVal.className = 'text-gray-500 font-serif-custom text-sm';
+                tintVal.className = 'text-gray-500 font-serif-custom text-xs';
             }
         }
 
-        // ==========================================
-        // ===== RESUME =============================
-        // ==========================================
         function checkResume() {
             const savedTime = localStorage.getItem(videoId);
             if (savedTime && parseFloat(savedTime) > 5 && !isLocked) {
@@ -621,9 +599,6 @@
             }
         });
 
-        // ==========================================
-        // ===== LOCK SCREEN FEATURE ===============
-        // ==========================================
         function toggleLock() {
             isLocked = !isLocked;
             const unlockBtn = document.getElementById('unlock-btn');
@@ -634,14 +609,14 @@
                 if(isSettingsOpen) toggleSettings(); 
                 unlockBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-[-10px]');
                 unlockBtn.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
-                lockBtnTop.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0v4M5 11h14v10H5z" /></svg>';
+                lockBtnTop.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0v4M5 11h14v10H5z" /></svg>';
                 hideToast(); 
             } else {
                 overlay.classList.add('show');
                 resetControlsTimeout();
                 unlockBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-[-10px]');
                 unlockBtn.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
-                lockBtnTop.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>';
+                lockBtnTop.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>';
                 showToast('Screen Unlocked');
             }
         }
@@ -662,9 +637,6 @@
             toast.classList.remove('opacity-100', 'translate-y-0');
         }
 
-        // ==========================================
-        // ===== PREMIUM GESTURES ===================
-        // ==========================================
         let lastTap = 0;
         let touchStartX = 0;
         let touchStartY = 0;
