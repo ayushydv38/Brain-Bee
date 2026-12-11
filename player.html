@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Video Player - Brain Bee</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;0,900;1,400&display=swap" rel="stylesheet">
     <!-- HLS.js for m3u8 support -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
     <style>
-        body { background-color: #050505; color: white; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; overflow: hidden; height: 100vh; width: 100vw; display: flex; flex-direction: column; }
+        /* Using 100dvh to fix mobile browser UI overlapping */
+        body { background-color: #050505; color: white; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; overflow: hidden; height: 100vh; height: 100dvh; width: 100vw; display: flex; flex-direction: column; }
         .font-serif-custom { font-family: 'Merriweather', serif; }
         
         /* Custom Player CSS */
@@ -25,11 +26,11 @@
         .controls-overlay.show { opacity: 1; pointer-events: auto; }
 
         /* Header */
-        .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 16px; }
+        .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); }
         .icon-btn { width: 42px; height: 42px; border-radius: 50%; background: rgba(30,30,30,0.8); display: flex; align-items: center; justify-content: center; color: #a3a3a3; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(4px); }
         
-        /* Bottom Controls */
-        .bottom-bar { padding: 16px 20px 24px 20px; display: flex; flex-direction: column; gap: 12px; }
+        /* Bottom Controls - Padding fix for mobile UI */
+        .bottom-bar { padding: 16px 20px; padding-bottom: max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
         .progress-container { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #d4d4d4; font-weight: 500; }
         .progress-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; position: relative; cursor: pointer; }
         .progress-fill { position: absolute; top: 0; left: 0; height: 100%; background: #10b981; border-radius: 2px; width: 0%; transition: width 0.1s linear; }
@@ -43,7 +44,7 @@
         #seek-ui.show { opacity: 1; }
         
         /* Resume Popup */
-        #resume-popup { position: absolute; bottom: 100px; right: 20px; background: rgba(10,10,10,0.95); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 16px; padding: 16px; width: 250px; backdrop-filter: blur(10px); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform: translateY(30px) scale(0.9); opacity: 0; pointer-events: none; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        #resume-popup { position: absolute; bottom: 120px; right: 20px; background: rgba(10,10,10,0.95); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 16px; padding: 16px; width: 250px; backdrop-filter: blur(10px); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform: translateY(30px) scale(0.9); opacity: 0; pointer-events: none; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
         #resume-popup.show { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
 
         /* Gesture Overlays (Double Tap) */
@@ -66,7 +67,7 @@
 
         /* ====== PREMIUM SETTINGS MENU ====== */
         #settings-menu { 
-            position: absolute; bottom: 90px; right: 20px; 
+            position: absolute; bottom: 100px; right: 20px; 
             background: rgba(18, 18, 18, 0.95); 
             border: 1px solid rgba(255,255,255,0.08); 
             border-radius: 16px; width: 280px; 
@@ -238,7 +239,7 @@
                     <button onclick="history.back()" class="icon-btn shrink-0 pointer-events-auto">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
                     </button>
-                    <h1 id="player-title" class="text-sm font-bold font-serif-custom truncate text-white pointer-events-auto">Loading Video...</h1>
+                    <h1 id="player-title" class="text-sm font-bold font-serif-custom truncate text-white pointer-events-auto">Lecture Video</h1>
                 </div>
                 <div class="flex gap-2 shrink-0">
                     <button onclick="toggleLock()" id="lock-btn-top" class="icon-btn pointer-events-auto">
@@ -324,7 +325,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         let videoUrl = urlParams.get('url') 
             ? decodeURIComponent(urlParams.get('url')) 
-            : "https://dbil3go8szhu6.cloudfront.net/file_library/videos/channel_vod_non_drm_hls/4947921/179683248238555950672/index_4.m3u8"; // Fallback
+            : "https://dbil3go8szhu6.cloudfront.net/file_library/videos/channel_vod_non_drm_hls/4947921/179683248238555950672/index_4.m3u8"; 
             
         let controlsTimeout;
         let resumeTime = 0;
@@ -356,7 +357,6 @@
                 hls.loadSource(url);
                 hls.attachMedia(video);
                 hls.on(Hls.Events.MANIFEST_PARSED, function() {
-                    // Autoplay attempt
                     video.play().catch(e => {
                         console.log("Autoplay blocked", e);
                         overlay.classList.add('show');
@@ -700,7 +700,6 @@
                 const deltaY = touch.screenY - touchStartY;
                 
                 if (!isSwiping) {
-                    // Detect Swipe Type
                     if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 15) {
                         swipeType = 'seek';
                         isSwiping = true;
@@ -712,23 +711,19 @@
 
                 if (isSwiping) {
                     if (swipeType === 'seek') {
-                        // Horizontal Seek (Swipe full width = 120 seconds)
                         const seekAmount = (deltaX / window.innerWidth) * 120;
                         let newTime = touchStartTime + seekAmount;
                         newTime = Math.max(0, Math.min(video.duration, newTime));
                         video.currentTime = newTime;
                         
-                        // Update UI
                         currentTimeDisplay.textContent = formatTime(video.currentTime);
                         progressFill.style.width = `${(video.currentTime / video.duration) * 100}%`;
                         
-                        // Show Center Seek UI
                         const seekUi = document.getElementById('seek-ui');
                         document.getElementById('seek-ui-text').textContent = `${deltaX > 0 ? '+' : ''}${Math.round(seekAmount)}s`;
                         document.getElementById('seek-ui-time').textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
                         seekUi.classList.add('show');
                     } else if (swipeType === 'volume') {
-                        // Right Side Vertical Volume
                         const volChange = -deltaY / (window.innerHeight * 1.2);
                         let newVolume = startVolume + volChange;
                         newVolume = Math.max(0, Math.min(1, newVolume));
@@ -796,7 +791,6 @@
             const relativeX = touchX / screenWidth;
 
             if (tapLength < 300 && tapLength > 0) {
-                // Double Tap
                 if (relativeX < 0.35) {
                     seek(-10);
                     showGestureFeedback('seek-left');
@@ -808,7 +802,6 @@
                 }
                 lastTap = 0;
             } else {
-                // Single Tap
                 toggleControls();
                 lastTap = currentTime;
             }
