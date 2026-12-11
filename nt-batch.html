@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batch Content - Brain Bee</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;0,900;1,400&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #050505; color: white; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+        .font-serif-custom { font-family: 'Merriweather', serif; }
+        .bg-glow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.1) 0%, transparent 50%); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="relative pb-10 min-h-screen">
+
+    <div class="bg-glow"></div>
+
+    <!-- Header -->
+    <div class="p-4 flex justify-between items-center">
+        <!-- Yahan history.back() use kiya hai -->
+        <button onclick="history.back()" class="p-2 rounded-xl bg-[#0a0a0a] border border-emerald-500/30 text-emerald-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+        </button>
+    </div>
+
+    <!-- Batch Header Info -->
+    <div id="batch-header-container" class="px-4 flex gap-3 mb-4">
+        <div class="w-24 h-16 rounded-xl overflow-hidden border border-gray-700 shrink-0 bg-gray-900">
+            <img id="batch-img" src="" class="w-full h-full object-cover" alt="Thumb">
+        </div>
+        <div class="flex-1 bg-gradient-to-br from-emerald-900/40 to-[#0a0a0a] border border-emerald-500/20 rounded-xl p-3 flex flex-col justify-center relative">
+            <h2 id="batch-title" class="text-sm font-bold text-white font-serif-custom leading-tight">Loading...</h2>
+            <p class="text-[10px] text-emerald-400/80 mt-1">Premium Unlocked • Lifetime Access</p>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div id="tabs-container" class="px-4 mt-2">
+        <div class="bg-[#0a0a0a] border border-gray-800 rounded-xl flex p-1">
+            <button onclick="switchTab('content')" id="tab-content" class="flex-1 py-2.5 text-xs font-bold text-emerald-400 bg-emerald-500/10 rounded-lg border border-emerald-500/30 flex items-center justify-center gap-1.5 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg> Content
+            </button>
+            <button onclick="switchTab('overview')" id="tab-overview" class="flex-1 py-2.5 text-xs font-bold text-gray-400 hover:text-white flex items-center justify-center gap-1.5 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Overview
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="px-4 mt-6 max-w-2xl mx-auto">
+        
+        <!-- Error Message Container (Hidden by default) -->
+        <div id="error-container" class="hidden flex-col items-center justify-center py-20">
+            <div class="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mb-4 border border-red-500/20">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </div>
+            <h2 class="text-xl font-bold font-serif-custom text-white mb-2">Batch Not Found</h2>
+            <p class="text-sm text-gray-400 text-center px-4">The batch you are looking for does not exist or has been removed. Please go back and try again.</p>
+            <button onclick="history.back()" class="mt-6 bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-2.5 px-6 rounded-lg transition-colors">Go Back</button>
+        </div>
+
+        <!-- Content Tab -->
+        <div id="content-tab" class="block">
+            <div id="breadcrumbs" class="bg-[#0a0a0a] border border-gray-800 rounded-lg inline-flex items-center px-3 py-2 text-xs mb-4 flex-wrap gap-1">
+                <span class="text-emerald-400 font-bold">Subjects</span>
+            </div>
+            <div id="dynamic-list" class="flex flex-col gap-3"></div>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="overview-tab" class="hidden">
+            <div class="bg-[#0a0a0a] border border-gray-800 rounded-2xl p-5 mb-6">
+                <h2 id="overview-title" class="text-xl font-bold text-white font-serif-custom mb-4">Loading...</h2>
+                <div class="flex items-center gap-3 mb-6">
+                    <span class="text-2xl font-black text-emerald-400">FREE</span>
+                </div>
+                <div class="rounded-xl overflow-hidden border border-gray-700 bg-gray-900 flex justify-center">
+                    <img id="overview-img" src="" class="w-full h-auto object-cover" alt="Overview">
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAVBIldjmEQbpHwTkzRkuC7LUTvE9NgPLw",
+            authDomain: "brain-bee-web.firebaseapp.com",
+            projectId: "brain-bee-web",
+            storageBucket: "brain-bee-web.firebasestorage.app",
+            messagingSenderId: "306827401594",
+            appId: "1:306827401594:web:bb5c5545aa6dd78fbc1ec3"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const batchId = urlParams.get('batchId');
+
+        let currentLevel = 'subjects'; 
+        let activeSubject = null;
+        let activeChapter = null;
+        
+        let subjectsData = [];
+        let chaptersData = [];
+        let contentData = [];
+
+        // Function to show error if batch not found
+        function showBatchError() {
+            document.getElementById('batch-header-container').classList.add('hidden');
+            document.getElementById('tabs-container').classList.add('hidden');
+            document.getElementById('content-tab').classList.add('hidden');
+            document.getElementById('overview-tab').classList.add('hidden');
+            
+            const errContainer = document.getElementById('error-container');
+            errContainer.classList.remove('hidden');
+            errContainer.classList.add('flex');
+        }
+
+        if(!batchId) {
+            showBatchError();
+        } else {
+            // Load Batch Info
+            db.collection('batches').doc(batchId).get().then(doc => {
+                if(doc.exists) {
+                    const b = doc.data();
+                    document.getElementById('batch-title').innerText = b.title;
+                    document.getElementById('overview-title').innerText = b.title;
+                    document.getElementById('batch-img').src = b.image;
+                    
+                    const oImg = b.overviewImage ? b.overviewImage : b.image;
+                    document.getElementById('overview-img').src = oImg;
+                } else {
+                    // Document does not exist in Firebase
+                    showBatchError();
+                }
+            }).catch(err => {
+                console.error("Error fetching batch:", err);
+                showBatchError();
+            });
+
+            // Load Subjects
+            db.collection('subjects').where('batchId', '==', batchId).onSnapshot(snap => {
+                subjectsData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                if(currentLevel === 'subjects') renderList();
+            });
+            
+            renderList();
+        }
+
+        function renderBreadcrumbs() {
+            const bc = document.getElementById('breadcrumbs');
+            let html = `<span onclick="goBack('subjects')" class="cursor-pointer hover:text-emerald-400 transition-colors ${currentLevel === 'subjects' ? 'text-emerald-400 font-bold' : 'text-gray-300'}">Subjects</span>`;
+
+            if (activeSubject) {
+                html += ` <span class="text-gray-600">›</span> <span onclick="goBack('chapters')" class="cursor-pointer ${currentLevel === 'chapters' ? 'text-emerald-400 font-bold' : 'text-gray-300 hover:text-emerald-400'} transition-colors">${activeSubject.name}</span>`;
+            }
+            if (activeChapter) {
+                html += ` <span class="text-gray-600">›</span> <span onclick="goBack('folders')" class="cursor-pointer ${currentLevel === 'folders' ? 'text-emerald-400 font-bold' : 'text-gray-300 hover:text-emerald-400'} transition-colors">${activeChapter.name}</span>`;
+            }
+            if (currentLevel === 'videos' || currentLevel === 'pdfs') {
+                const typeName = currentLevel === 'videos' ? 'Video' : 'PDF';
+                html += ` <span class="text-gray-600">›</span> <span class="text-emerald-400 font-bold">${typeName}</span>`;
+            }
+
+            bc.innerHTML = html;
+        }
+
+        function renderList() {
+            const container = document.getElementById('dynamic-list');
+            if(!container) return; // Agar error screen dikh raha hai toh skip karo
+            container.innerHTML = '';
+            renderBreadcrumbs();
+
+            if (currentLevel === 'subjects') {
+                if(subjectsData.length === 0) {
+                    container.innerHTML = `<p class="text-gray-500 text-center text-sm py-4">No subjects uploaded yet.</p>`;
+                    return;
+                }
+                container.innerHTML = subjectsData.map(sub => `
+                    <a onclick="openSubject('${sub.id}')" class="cursor-pointer bg-[#0a0a0a] border border-gray-800 rounded-xl p-3 flex items-center gap-3 hover:border-emerald-500/30 transition-colors">
+                        <div class="w-20 h-12 bg-emerald-900/30 rounded-lg overflow-hidden shrink-0 flex items-center justify-center border border-emerald-500/20">
+                            <span class="text-emerald-400 font-black text-[10px] text-center px-1 leading-tight uppercase">${sub.icon || sub.name}</span>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-sm font-bold text-white font-serif-custom">${sub.name}</h3>
+                        </div>
+                    </a>
+                `).join('');
+            }
+            else if (currentLevel === 'chapters') {
+                if(chaptersData.length === 0) {
+                    container.innerHTML = `<p class="text-gray-500 text-center text-sm py-4">No chapters uploaded yet.</p>`;
+                    return;
+                }
+                container.innerHTML = chaptersData.map(ch => `
+                    <a onclick="openChapter('${ch.id}')" class="cursor-pointer bg-[#0a0a0a] border border-gray-800 rounded-xl p-3 flex items-center gap-3 hover:border-emerald-500/30 transition-colors">
+                        <div class="w-20 h-12 bg-gray-800 rounded-lg overflow-hidden shrink-0 flex items-center justify-center border border-gray-700">
+                            <span class="text-emerald-500 font-bold text-[10px]">CH</span>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-sm font-bold text-white font-serif-custom">${ch.name}</h3>
+                        </div>
+                    </a>
+                `).join('');
+            }
+            else if (currentLevel === 'folders') {
+                container.innerHTML = `
+                    <a onclick="openType('videos')" class="cursor-pointer bg-[#0a0a0a] border border-gray-800 rounded-xl p-4 flex items-center gap-3 hover:border-emerald-500/30 transition-colors">
+                        <div class="w-12 h-12 rounded-lg bg-emerald-900/30 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-sm font-bold text-white font-serif-custom">Video Lectures</h3>
+                        </div>
+                    </a>
+                    <a onclick="openType('pdfs')" class="cursor-pointer bg-[#0a0a0a] border border-gray-800 rounded-xl p-4 flex items-center gap-3 hover:border-blue-500/30 transition-colors mt-3">
+                        <div class="w-12 h-12 rounded-lg bg-blue-900/30 flex items-center justify-center text-blue-400 border border-blue-500/20">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-sm font-bold text-white font-serif-custom">PDF Notes</h3>
+                        </div>
+                    </a>
+                `;
+            }
+            else if (currentLevel === 'videos' || currentLevel === 'pdfs') {
+                const typeToFetch = currentLevel === 'videos' ? 'video' : 'pdf';
+                const filteredContent = contentData.filter(c => c.type === typeToFetch);
+
+                if(filteredContent.length === 0) {
+                    container.innerHTML = `<p class="text-gray-500 text-center text-sm py-4">Nothing uploaded yet.</p>`;
+                    return;
+                }
+
+                container.innerHTML = filteredContent.map(c => {
+                    if(typeToFetch === 'video') {
+                        return `
+                        <a href="player.html?url=${encodeURIComponent(c.url)}" class="relative overflow-hidden bg-[#0a0a0a] border border-gray-800 rounded-xl p-3 flex gap-3 hover:border-emerald-500/30 transition-colors">
+                            <div class="w-24 h-16 bg-[#1a1a1a] rounded-lg overflow-hidden shrink-0 flex items-center justify-center border border-gray-800">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-emerald-500" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </div>
+                            <div class="flex-1 flex flex-col justify-center">
+                                <h3 class="text-sm font-bold text-white font-serif-custom leading-tight pr-6">${c.title}</h3>
+                            </div>
+                        </a>
+                        `;
+                    } else {
+                        return `
+                        <a href="${c.url}" target="_blank" class="bg-[#0a0a0a] border border-gray-800 rounded-xl p-3 flex gap-3 hover:border-blue-500/30 transition-colors items-center">
+                            <div class="w-10 h-10 bg-blue-900/20 rounded-lg flex items-center justify-center shrink-0 text-blue-400">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="text-sm font-bold text-white font-serif-custom leading-tight">${c.title}</h3>
+                            </div>
+                        </a>
+                        `;
+                    }
+                }).join('');
+            }
+        }
+
+        function openSubject(id) {
+            activeSubject = subjectsData.find(s => s.id === id);
+            currentLevel = 'chapters';
+            db.collection('chapters').where('subId', '==', id).onSnapshot(snap => {
+                chaptersData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                if(currentLevel === 'chapters') renderList();
+            });
+            renderList();
+        }
+
+        function openChapter(id) {
+            activeChapter = chaptersData.find(c => c.id === id);
+            currentLevel = 'folders';
+            db.collection('content').where('chapId', '==', id).onSnapshot(snap => {
+                contentData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                if(currentLevel === 'videos' || currentLevel === 'pdfs') renderList();
+            });
+            renderList();
+        }
+
+        function openType(type) {
+            currentLevel = type;
+            renderList();
+        }
+
+        function goBack(level) {
+            if (level === 'subjects') {
+                currentLevel = 'subjects'; activeSubject = null; activeChapter = null;
+            } else if (level === 'chapters') {
+                currentLevel = 'chapters'; activeChapter = null;
+            } else if (level === 'folders') {
+                currentLevel = 'folders';
+            }
+            renderList();
+        }
+
+        function switchTab(tabName) {
+            document.getElementById('content-tab').classList.add('hidden');
+            document.getElementById('overview-tab').classList.add('hidden');
+            
+            ['content', 'overview'].forEach(t => {
+                document.getElementById('tab-' + t).className = "flex-1 py-2.5 text-xs font-bold text-gray-400 hover:text-white flex items-center justify-center gap-1.5 transition-all";
+            });
+
+            document.getElementById(tabName + '-tab').classList.remove('hidden');
+            document.getElementById('tab-' + tabName).className = "flex-1 py-2.5 text-xs font-bold text-emerald-400 bg-emerald-500/10 rounded-lg border border-emerald-500/30 flex items-center justify-center gap-1.5 transition-all";
+        }
+    </script>
+</body>
+</html>

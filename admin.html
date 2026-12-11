@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Brain Bee</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;0,900;1,400&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #050505; color: white; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+        .font-serif-custom { font-family: 'Merriweather', serif; }
+        .glass-panel { background: linear-gradient(135deg, rgba(20, 20, 20, 0.9), rgba(10, 10, 10, 0.95)); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.6); }
+        .admin-tab { transition: all 0.3s ease; border-bottom: 2px solid transparent; }
+        .admin-tab.active { color: #10b981; border-bottom: 2px solid #10b981; background: rgba(16, 185, 129, 0.05); }
+        input, select { width: 100%; background: #0a0a0a; border: 1px solid #333; border-radius: 10px; padding: 12px; color: white; outline: none; transition: border 0.3s; }
+        input:focus, select:focus { border-color: #10b981; box-shadow: 0 0 10px rgba(16,185,129,0.2); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="pb-20">
+
+    <header class="bg-[#0a0a0a]/90 backdrop-blur-md border-b border-gray-800 sticky top-0 z-50">
+        <div class="p-4 flex justify-between items-center">
+            <div class="flex items-center gap-2"><span class="text-2xl">🛠️</span><h1 class="text-lg font-bold font-serif-custom text-emerald-400">Admin Control</h1></div>
+            <a href="index.html" class="text-xs bg-emerald-500 hover:bg-emerald-400 text-black px-3 py-2 rounded-lg font-bold transition-colors">View Site</a>
+        </div>
+        <div class="flex overflow-x-auto hide-scrollbar px-2">
+            <button onclick="switchTab('institutes')" id="tab-institutes" class="admin-tab active px-4 py-3 text-sm font-bold whitespace-nowrap">Institutes</button>
+            <button onclick="switchTab('batches')" id="tab-batches" class="admin-tab px-4 py-3 text-sm font-bold text-gray-400 whitespace-nowrap">Batches</button>
+            <button onclick="switchTab('subjects')" id="tab-subjects" class="admin-tab px-4 py-3 text-sm font-bold text-gray-400 whitespace-nowrap">Subjects</button>
+            <button onclick="switchTab('chapters')" id="tab-chapters" class="admin-tab px-4 py-3 text-sm font-bold text-gray-400 whitespace-nowrap">Chapters</button>
+            <button onclick="switchTab('content')" id="tab-content" class="admin-tab px-4 py-3 text-sm font-bold text-gray-400 whitespace-nowrap">Videos/PDFs</button>
+        </div>
+    </header>
+
+    <div id="status-msg" class="hidden text-center p-2 m-4 rounded-lg text-xs font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30">Connecting...</div>
+
+    <main class="p-4 max-w-3xl mx-auto">
+        
+        <!-- ================= INSTITUTES ================= -->
+        <div id="section-institutes" class="block">
+            <div class="glass-panel p-5 rounded-2xl mb-6 border border-gray-800">
+                <form id="form-institute" onsubmit="addInstitute(event)" class="flex flex-col gap-3">
+                    <input type="hidden" id="inst-id">
+                    <div><label class="text-xs text-gray-400 mb-1 block">Name</label><input type="text" id="inst-name" required placeholder="e.g. Next Toppers"></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Logo URL</label><input type="url" id="inst-logo" required placeholder="https://..."></div>
+                    <button type="submit" id="inst-submit-btn" class="bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-2.5 rounded-lg mt-2">Save Institute</button>
+                    <button type="button" id="inst-cancel-btn" onclick="resetForm('institute')" class="hidden text-xs text-red-400 mt-1">Cancel Edit</button>
+                </form>
+            </div>
+            <div id="list-institutes" class="flex flex-col gap-3"></div>
+        </div>
+
+        <!-- ================= BATCHES ================= -->
+        <div id="section-batches" class="hidden">
+            <div class="glass-panel p-5 rounded-2xl mb-6 border border-gray-800">
+                <form id="form-batch" onsubmit="addBatch(event)" class="flex flex-col gap-3">
+                    <input type="hidden" id="batch-id">
+                    <div><label class="text-xs text-gray-400 mb-1 block">Select Institute</label><select id="batch-inst-id" required></select></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Batch Title</label><input type="text" id="batch-title" required placeholder="e.g. 10TH Abhay Batch 2027"></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Class/Category</label><input type="text" id="batch-class" required placeholder="e.g. CLASS 10th"></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Thumbnail URL</label><input type="url" id="batch-image" required placeholder="https://..."></div>
+                    <!-- NEW: Overview Image URL -->
+                    <div><label class="text-xs text-gray-400 mb-1 block">Overview Image URL (Optional)</label><input type="url" id="batch-overview-image" placeholder="e.g. Weekly Planner Image Link"></div>
+                    
+                    <button type="submit" id="batch-submit-btn" class="bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-2.5 rounded-lg mt-2">Save Batch</button>
+                    <button type="button" id="batch-cancel-btn" onclick="resetForm('batch')" class="hidden text-xs text-red-400 mt-1">Cancel Edit</button>
+                </form>
+            </div>
+            <div id="list-batches" class="flex flex-col gap-3"></div>
+        </div>
+
+        <!-- ================= SUBJECTS ================= -->
+        <div id="section-subjects" class="hidden">
+            <div class="glass-panel p-5 rounded-2xl mb-6 border border-gray-800">
+                <form id="form-subject" onsubmit="addSubject(event)" class="flex flex-col gap-3">
+                    <input type="hidden" id="sub-id">
+                    <div><label class="text-xs text-gray-400 mb-1 block">Select Batch</label><select id="sub-batch-id" required></select></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Subject Name</label><input type="text" id="sub-name" required placeholder="e.g. Mathematics"></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Icon Text (Short)</label><input type="text" id="sub-icon" required placeholder="e.g. MATHS"></div>
+                    <button type="submit" id="sub-submit-btn" class="bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-2.5 rounded-lg mt-2">Save Subject</button>
+                    <button type="button" id="sub-cancel-btn" onclick="resetForm('subject')" class="hidden text-xs text-red-400 mt-1">Cancel Edit</button>
+                </form>
+            </div>
+            <div id="list-subjects" class="flex flex-col gap-3"></div>
+        </div>
+
+        <!-- ================= CHAPTERS ================= -->
+        <div id="section-chapters" class="hidden">
+            <div class="glass-panel p-5 rounded-2xl mb-6 border border-gray-800">
+                <form id="form-chapter" onsubmit="addChapter(event)" class="flex flex-col gap-3">
+                    <input type="hidden" id="chap-id">
+                    <div><label class="text-xs text-gray-400 mb-1 block">Select Subject</label><select id="chap-sub-id" required></select></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Chapter Name</label><input type="text" id="chap-name" required placeholder="e.g. Real Numbers"></div>
+                    <button type="submit" id="chap-submit-btn" class="bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-2.5 rounded-lg mt-2">Save Chapter</button>
+                    <button type="button" id="chap-cancel-btn" onclick="resetForm('chapter')" class="hidden text-xs text-red-400 mt-1">Cancel Edit</button>
+                </form>
+            </div>
+            <div id="list-chapters" class="flex flex-col gap-3"></div>
+        </div>
+
+        <!-- ================= VIDEOS/PDFs ================= -->
+        <div id="section-content" class="hidden">
+            <div class="glass-panel p-5 rounded-2xl mb-6 border border-gray-800">
+                <form id="form-content" onsubmit="addContent(event)" class="flex flex-col gap-3">
+                    <input type="hidden" id="cont-id">
+                    <div><label class="text-xs text-gray-400 mb-1 block">Select Chapter</label><select id="cont-chap-id" required></select></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Type</label><select id="cont-type" required><option value="video">Video (Lecture)</option><option value="pdf">PDF (Notes)</option></select></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">Title</label><input type="text" id="cont-title" required placeholder="e.g. Lecture 1 / Notes L1"></div>
+                    <div><label class="text-xs text-gray-400 mb-1 block">URL (Video Link / PDF Link)</label><input type="url" id="cont-url" required placeholder="https://..."></div>
+                    <button type="submit" id="cont-submit-btn" class="bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-2.5 rounded-lg mt-2">Save Content</button>
+                    <button type="button" id="cont-cancel-btn" onclick="resetForm('content')" class="hidden text-xs text-red-400 mt-1">Cancel Edit</button>
+                </form>
+            </div>
+            <div id="list-content" class="flex flex-col gap-3"></div>
+        </div>
+
+    </main>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAVBIldjmEQbpHwTkzRkuC7LUTvE9NgPLw",
+            authDomain: "brain-bee-web.firebaseapp.com",
+            projectId: "brain-bee-web",
+            storageBucket: "brain-bee-web.firebasestorage.app",
+            messagingSenderId: "306827401594",
+            appId: "1:306827401594:web:bb5c5545aa6dd78fbc1ec3"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const statusMsg = document.getElementById('status-msg');
+        statusMsg.classList.remove('hidden');
+
+        let data = { institutes: [], batches: [], subjects: [], chapters: [], content: [] };
+
+        db.collection('institutes').onSnapshot(snap => { data.institutes = snap.docs.map(d=>({id:d.id,...d.data()})); renderAll(); statusMsg.classList.add('hidden'); });
+        db.collection('batches').onSnapshot(snap => { data.batches = snap.docs.map(d=>({id:d.id,...d.data()})); renderAll(); });
+        db.collection('subjects').onSnapshot(snap => { data.subjects = snap.docs.map(d=>({id:d.id,...d.data()})); renderAll(); });
+        db.collection('chapters').onSnapshot(snap => { data.chapters = snap.docs.map(d=>({id:d.id,...d.data()})); renderAll(); });
+        db.collection('content').onSnapshot(snap => { data.content = snap.docs.map(d=>({id:d.id,...d.data()})); renderAll(); });
+
+        function switchTab(tab) {
+            ['institutes', 'batches', 'subjects', 'chapters', 'content'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).classList.remove('active', 'text-emerald-400');
+                document.getElementById(`tab-${t}`).classList.add('text-gray-400');
+            });
+            document.getElementById(`section-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).classList.add('active', 'text-emerald-400');
+            document.getElementById(`tab-${tab}`).classList.remove('text-gray-400');
+        }
+
+        function renderAll() {
+            document.getElementById('list-institutes').innerHTML = data.institutes.map(i => `
+                <div class="glass-panel p-3 rounded-xl flex items-center justify-between border border-gray-800">
+                    <div class="flex items-center gap-3"><img src="${i.logo}" class="w-10 h-10 rounded-lg object-contain bg-black p-1"><p class="font-bold text-sm">${i.name}</p></div>
+                    <div class="flex gap-2">
+                        <button onclick="editInst('${i.id}')" class="p-2 bg-blue-500/20 text-blue-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                        <button onclick="delData('institutes','${i.id}')" class="p-2 bg-red-500/20 text-red-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-gray-500 text-sm">No data</p>';
+            
+            document.getElementById('batch-inst-id').innerHTML = data.institutes.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+            document.getElementById('sub-batch-id').innerHTML = data.batches.map(b => `<option value="${b.id}">${b.title}</option>`).join('');
+            document.getElementById('chap-sub-id').innerHTML = data.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            document.getElementById('cont-chap-id').innerHTML = data.chapters.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+            document.getElementById('list-batches').innerHTML = data.batches.map(b => `
+                <div class="glass-panel p-3 rounded-xl flex items-center justify-between border border-gray-800">
+                    <div class="flex items-center gap-3"><img src="${b.image}" class="w-12 h-10 rounded-lg object-cover"><div><p class="font-bold text-sm line-clamp-1">${b.title}</p><p class="text-[10px] text-emerald-400">${b.class}</p></div></div>
+                    <div class="flex gap-2">
+                        <button onclick="editBatch('${b.id}')" class="p-2 bg-blue-500/20 text-blue-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                        <button onclick="delData('batches','${b.id}')" class="p-2 bg-red-500/20 text-red-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-gray-500 text-sm">No data</p>';
+
+            document.getElementById('list-subjects').innerHTML = data.subjects.map(s => `
+                <div class="glass-panel p-3 rounded-xl flex items-center justify-between border border-gray-800">
+                    <div><p class="font-bold text-sm">${s.name}</p><p class="text-[10px] text-gray-400">Icon: ${s.icon}</p></div>
+                    <div class="flex gap-2">
+                        <button onclick="editSub('${s.id}')" class="p-2 bg-blue-500/20 text-blue-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                        <button onclick="delData('subjects','${s.id}')" class="p-2 bg-red-500/20 text-red-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-gray-500 text-sm">No data</p>';
+
+            document.getElementById('list-chapters').innerHTML = data.chapters.map(c => `
+                <div class="glass-panel p-3 rounded-xl flex items-center justify-between border border-gray-800">
+                    <p class="font-bold text-sm">${c.name}</p>
+                    <div class="flex gap-2">
+                        <button onclick="editChap('${c.id}')" class="p-2 bg-blue-500/20 text-blue-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                        <button onclick="delData('chapters','${c.id}')" class="p-2 bg-red-500/20 text-red-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-gray-500 text-sm">No data</p>';
+
+            document.getElementById('list-content').innerHTML = data.content.map(c => `
+                <div class="glass-panel p-3 rounded-xl flex items-center justify-between border border-gray-800">
+                    <div><p class="font-bold text-sm">${c.title}</p><p class="text-[10px] text-emerald-400 uppercase">${c.type}</p></div>
+                    <div class="flex gap-2">
+                        <button onclick="editContent('${c.id}')" class="p-2 bg-blue-500/20 text-blue-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                        <button onclick="delData('content','${c.id}')" class="p-2 bg-red-500/20 text-red-400 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-gray-500 text-sm">No data</p>';
+        }
+
+        function addInstitute(e) {
+            e.preventDefault(); const id = document.getElementById('inst-id').value;
+            const dataObj = { name: document.getElementById('inst-name').value, logo: document.getElementById('inst-logo').value };
+            if(id) db.collection('institutes').doc(id).update(dataObj).then(()=>resetForm('institute'));
+            else db.collection('institutes').add(dataObj).then(()=>resetForm('institute'));
+        }
+        function editInst(id) {
+            const i = data.institutes.find(x=>x.id===id);
+            document.getElementById('inst-id').value = i.id; document.getElementById('inst-name').value = i.name; document.getElementById('inst-logo').value = i.logo;
+            document.getElementById('inst-submit-btn').innerText = "Update"; document.getElementById('inst-cancel-btn').classList.remove('hidden'); window.scrollTo(0,0);
+        }
+
+        function addBatch(e) {
+            e.preventDefault(); const id = document.getElementById('batch-id').value;
+            const dataObj = { 
+                instId: document.getElementById('batch-inst-id').value,
+                title: document.getElementById('batch-title').value, 
+                class: document.getElementById('batch-class').value, 
+                image: document.getElementById('batch-image').value,
+                overviewImage: document.getElementById('batch-overview-image').value // NEW
+            };
+            if(id) db.collection('batches').doc(id).update(dataObj).then(()=>resetForm('batch'));
+            else db.collection('batches').add(dataObj).then(()=>resetForm('batch'));
+        }
+        function editBatch(id) {
+            const b = data.batches.find(x=>x.id===id);
+            document.getElementById('batch-id').value = b.id; document.getElementById('batch-inst-id').value = b.instId;
+            document.getElementById('batch-title').value = b.title; document.getElementById('batch-class').value = b.class;
+            document.getElementById('batch-image').value = b.image; document.getElementById('batch-overview-image').value = b.overviewImage || '';
+            document.getElementById('batch-submit-btn').innerText = "Update"; document.getElementById('batch-cancel-btn').classList.remove('hidden'); window.scrollTo(0,0);
+        }
+
+        function addSubject(e) {
+            e.preventDefault(); const id = document.getElementById('sub-id').value;
+            const dataObj = { batchId: document.getElementById('sub-batch-id').value, name: document.getElementById('sub-name').value, icon: document.getElementById('sub-icon').value };
+            if(id) db.collection('subjects').doc(id).update(dataObj).then(()=>resetForm('subject'));
+            else db.collection('subjects').add(dataObj).then(()=>resetForm('subject'));
+        }
+        function editSub(id) {
+            const s = data.subjects.find(x=>x.id===id);
+            document.getElementById('sub-id').value = s.id; document.getElementById('sub-batch-id').value = s.batchId;
+            document.getElementById('sub-name').value = s.name; document.getElementById('sub-icon').value = s.icon;
+            document.getElementById('sub-submit-btn').innerText = "Update"; document.getElementById('sub-cancel-btn').classList.remove('hidden'); window.scrollTo(0,0);
+        }
+
+        function addChapter(e) {
+            e.preventDefault(); const id = document.getElementById('chap-id').value;
+            const dataObj = { subId: document.getElementById('chap-sub-id').value, name: document.getElementById('chap-name').value };
+            if(id) db.collection('chapters').doc(id).update(dataObj).then(()=>resetForm('chapter'));
+            else db.collection('chapters').add(dataObj).then(()=>resetForm('chapter'));
+        }
+        function editChap(id) {
+            const c = data.chapters.find(x=>x.id===id);
+            document.getElementById('chap-id').value = c.id; document.getElementById('chap-sub-id').value = c.subId; document.getElementById('chap-name').value = c.name;
+            document.getElementById('chap-submit-btn').innerText = "Update"; document.getElementById('chap-cancel-btn').classList.remove('hidden'); window.scrollTo(0,0);
+        }
+
+        function addContent(e) {
+            e.preventDefault(); const id = document.getElementById('cont-id').value;
+            const dataObj = { chapId: document.getElementById('cont-chap-id').value, type: document.getElementById('cont-type').value, title: document.getElementById('cont-title').value, url: document.getElementById('cont-url').value };
+            if(id) db.collection('content').doc(id).update(dataObj).then(()=>resetForm('content'));
+            else db.collection('content').add(dataObj).then(()=>resetForm('content'));
+        }
+        function editContent(id) {
+            const c = data.content.find(x=>x.id===id);
+            document.getElementById('cont-id').value = c.id; document.getElementById('cont-chap-id').value = c.chapId;
+            document.getElementById('cont-type').value = c.type; document.getElementById('cont-title').value = c.title; document.getElementById('cont-url').value = c.url;
+            document.getElementById('cont-submit-btn').innerText = "Update"; document.getElementById('cont-cancel-btn').classList.remove('hidden'); window.scrollTo(0,0);
+        }
+
+        function delData(col, id) { if(confirm("Delete?")) db.collection(col).doc(id).delete(); }
+
+        function resetForm(type) {
+            document.getElementById(`form-${type}`).reset();
+            document.getElementById(`${type}-id`).value = '';
+            document.getElementById(`${type}-submit-btn`).innerText = `Save ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+            document.getElementById(`${type}-cancel-btn`).classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
